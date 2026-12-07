@@ -22,9 +22,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [node, python, go, java-maven, java-gradle]
+        language: [node, python, go, swift, java-maven, java-gradle]
         testing: [plain, bdt]
-    runs-on: ubuntu-latest
+        exclude:
+          - language: swift
+            testing: bdt
+    # Swift builds macOS programs; macOS runners have no Docker, so the job docs renders its documents
+    runs-on: ${{ matrix.language == 'swift' && 'macos-latest' || 'ubuntu-latest' }}
     steps:
       # Called from agent-skills, the template's main; otherwise the event's commit
       - uses: actions/checkout@v4
@@ -72,6 +76,9 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
         if: matrix.language == 'java-gradle'
+      - name: SwiftLint
+        if: matrix.language == 'swift'
+        run: command -v swiftlint >/dev/null || brew install swiftlint
       - name: Install
         run: |
           case "${{ matrix.language }}" in
@@ -80,6 +87,7 @@ jobs:
             go) go mod download ;;
             java-maven) ./mvnw -B -q dependency:resolve ;;
             java-gradle) ./gradlew -q dependencies >/dev/null ;;
+            swift) swift package resolve ;;
           esac
       - name: Quality gate
         run: |
@@ -89,6 +97,7 @@ jobs:
             go) task check ;;
             java-maven) ./mvnw -B verify ;;
             java-gradle) ./gradlew check ;;
+            swift) make check ;;
           esac
       - name: Blackbox tests
         run: |
@@ -103,12 +112,44 @@ jobs:
             java-maven-bdt) ./mvnw -B verify -P bdt ;;
             java-gradle-plain) ./gradlew e2eTest ;;
             java-gradle-bdt) ./gradlew bdt ;;
+            swift-plain) make blackbox ;;
           esac
       - name: BDT reports
         if: matrix.testing == 'bdt'
         run: |
           .agents/skills/spec-system/bin/validate-specs -test-report build/bdt/cucumber.json
           .agents/skills/spec-system/bin/validate-specs -trace-report -results build/bdt/cucumber.json
+      - uses: thst71/release-actions/render-docs@7e4daefa8a915c28fd06bcd6f6a5bc77b1f27217 # v0.2.0
+        if: runner.os == 'Linux'
+        with:
+          version: template-${{ github.run_number }}
+
+  # The documents of the variants whose job runs on macOS, rendered on Linux (Docker)
+  docs:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ["swift plain"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: thst71/project-template
+      - uses: actions/checkout@v4
+        if: inputs.agent-skills-ref
+        with:
+          repository: thst71/agent-skills
+          ref: ${{ inputs.agent-skills-ref }}
+          path: agent-skills
+      - name: Library under test
+        if: inputs.agent-skills-ref
+        run: |
+          rm -rf .agents/skills
+          mkdir .agents/skills
+          git -C agent-skills archive HEAD | tar -x -C .agents/skills
+          echo "0.0.0-$(git -C agent-skills rev-parse --short=12 HEAD)" >.agents/skills/VERSION
+          rm -rf agent-skills
+      - run: ./init.sh ${{ matrix.variant }} hello-docs
       - uses: thst71/release-actions/render-docs@7e4daefa8a915c28fd06bcd6f6a5bc77b1f27217 # v0.2.0
         with:
           version: template-${{ github.run_number }}
