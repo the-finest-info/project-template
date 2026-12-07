@@ -1,7 +1,7 @@
 # project-template
 
 A hello-world project to start new projects from, set up with the
-[agent-skills](https://github.com/thst71/agent-skills) library: modular AsciiDoc specification,
+[agent-skills](https://github.com/the-finest-info/agent-skills) library: modular AsciiDoc specification,
 coding-agent workflows in `AGENTS.md`, quality gate, signed-tag releases with rendered
 documentation. Eleven variants:
 
@@ -43,7 +43,7 @@ documentation. Eleven variants:
 
 4. Commit: `git add -A && git commit -m "chore: initialise my-project from project-template"`.
 5. Releases: once per repository, run `.agents/skills/release/setup-repository.sh` as the
-   [release](https://github.com/thst71/agent-skills/blob/main/release/SKILL.md) skill describes.
+   [release](https://github.com/the-finest-info/agent-skills/blob/main/release/SKILL.md) skill describes.
 
 Prerequisites: Node.js (LTS), uv, Go with Task and golangci-lint, Xcode (Swift 6) with SwiftLint on macOS, or a JDK 21 or later; for releases and library updates an SSH signing key and
 `~/.agents/allowed_signers` (see the agent-skills README).
