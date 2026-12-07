@@ -1,0 +1,12 @@
+[[TS-1.1]]
+=== TS-1.1 Greeter command
+
+Implements <<FR-1.1>>.
+
+* Command `__PROJECT__ [--name NAME]`: the executable target `__PACKAGE__`
+  (`Sources/__PACKAGE__/main.swift`) writes the result of `run(_:)` to standard output and
+  standard error and exits with its status.
+* `run(_:)` in the library `Greeter`: status 0 with the greeting, or status 2 with the usage for
+  any other arguments.
+* `greet(_:)` in `Greeter`: the trimmed name, or "world" for a blank or missing one, as
+  `Hello, <name>!`.

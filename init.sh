@@ -2,9 +2,10 @@
 # Turns this template into a project: copies the chosen variant into the root, fills in the
 # project name, writes AGENTS.md and removes the template. Run it once, in a fresh copy.
 #
-# Usage: ./init.sh <node|python|go|java-maven|java-gradle> <bdt|plain> <project-name>
-#   node | python | go | java-maven | java-gradle
-#                  the language (and for Java the build tool) of the hello world
+# Usage: ./init.sh <node|python|go|swift|java-maven|java-gradle> <bdt|plain> <project-name>
+#   node | python | go | swift | java-maven | java-gradle
+#                  the language (and for Java the build tool) of the hello world; swift runs
+#                  on macOS and has no bdt variant
 #   bdt            requirements-based blackbox tests: acceptance scenarios in feature files,
 #                  test and traceability reports
 #   plain          blackbox tests as the final step, without scenarios
@@ -15,16 +16,19 @@ fail() {
 	exit 1
 }
 
-[ $# -eq 3 ] || fail "usage: ./init.sh <node|python|go|java-maven|java-gradle> <bdt|plain> <project-name>"
+[ $# -eq 3 ] || fail "usage: ./init.sh <node|python|go|swift|java-maven|java-gradle> <bdt|plain> <project-name>"
 language=$1
 testing=$2
 name=$3
 case $language in
-node | python | go) base= ;;
+node | python | go | swift) base= ;;
 java-maven | java-gradle) base=java ;;
-*) fail "language must be node, python, go, java-maven or java-gradle, not $language" ;;
+*) fail "language must be node, python, go, swift, java-maven or java-gradle, not $language" ;;
 esac
 case $testing in bdt | plain) ;; *) fail "testing must be bdt or plain, not $testing" ;; esac
+if [ "$language-$testing" = swift-bdt ]; then
+	fail "swift has no bdt variant: its toolchain profile has no acceptance scenario runner"
+fi
 case $name in
 '' | -* | *[!a-z0-9-]*) fail "project name: lower case letters, digits and -, not starting with -" ;;
 esac
@@ -94,6 +98,9 @@ python)
 go)
 	echo "  go mod download   (Task and golangci-lint must be installed)"
 	echo "  task check"
+	;;
+swift)
+	echo "  make check   (macOS with Xcode or the Swift toolchain, and SwiftLint)"
 	;;
 java-maven)
 	echo "  ./mvnw -B verify   (JDK 21 or later)"
