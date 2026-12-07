@@ -12,7 +12,7 @@ jobs:
   check:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: SwiftLint
         run: command -v swiftlint >/dev/null || brew install swiftlint
       - run: make check
